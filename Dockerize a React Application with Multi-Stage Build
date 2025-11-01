@@ -1,0 +1,93 @@
+🧩 Project Structure
+nodejs-app/
+│
+├── Dockerfile
+├── .dockerignore
+├── package.json
+├── package-lock.json
+└── server.js
+
+⚙️ 1️⃣ Example Node.js App (server.js)
+
+Create a simple HTTP server:
+
+// server.js
+const express = require('express');
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Serve a simple message or static files
+app.get('/', (req, res) => {
+  res.send('<h1>Hello from Node.js Docker Multi-Stage Build!</h1>');
+});
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
+
+📦 2️⃣ package.json
+{
+  "name": "nodejs-app",
+  "version": "1.0.0",
+  "description": "Node.js app with Docker multi-stage build",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "echo 'Build step (e.g., transpile TS to JS) completed'"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
+
+🐳 3️⃣ Multi-Stage Dockerfile
+# =============================
+# 1️⃣ Build Stage
+# =============================
+FROM node:18 AS build
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files and install dependencies
+COPY package*.json ./
+RUN npm install --only=production
+
+# Copy source code
+COPY . .
+
+# Optional build step (useful for TypeScript or bundling)
+RUN npm run build
+
+# =============================
+# 2️⃣ Production Stage
+# =============================
+FROM node:18-alpine
+
+# Set working directory
+WORKDIR /app
+
+# Copy only the built app and node_modules from the previous stage
+COPY --from=build /app /app
+
+# Expose app port
+EXPOSE 3000
+
+# Start the server
+CMD ["npm", "start"]
+
+📄 4️⃣ .dockerignore
+node_modules
+npm-debug.log
+Dockerfile
+.dockerignore
+.git
+.gitignore
+README.md
+
+⚡ 5️⃣ Build and Run
+🏗️ Build the image
+docker build -t nodejs-app .
+
+▶️ Run the container
+docker run -p 3000:3000 nodejs-app
